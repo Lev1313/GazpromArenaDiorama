@@ -13,6 +13,8 @@
     "baseline:verify": "node tools/baseline.mjs --verify",
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "node tools/pack-lexus.mjs",
+    "test:lexus:packed": "node tools/check-packed-lexus.mjs",
     "preview": "vite preview",
     "test:core": "node --test tests/core-primitives.test.mjs tests/terrain.test.mjs tests/stadium.test.mjs tests/zsd.test.mjs tests/surroundings.test.mjs tests/batching.test.mjs tests/parking.test.mjs tests/drift.test.mjs tests/traffic.test.mjs tests/golf-drive.test.mjs tests/hud.test.mjs",
     "vite:shots": "node tools/vite-baseline.mjs",
@@ -30,6 +32,9 @@
     "check:release": "npm run build && npm run test:unit && npm run test:browser"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
     "pixelmatch": "^8.0.0",
     "playwright-core": "^1.64.0",
     "pngjs": "^7.0.0",
