@@ -15,6 +15,7 @@ All four car assets originate from downloaded Sketchfab source archives. Those Z
 - Source: https://sketchfab.com/3d-models/lexus-rx-2020-cf95f6cf76cf49d7bf660a4c96b05dbd
 - License: **CC BY 4.0** — https://creativecommons.org/licenses/by/4.0/
 - Prepared asset: `lexus_rx_deep_blue_mica.glb` — recolored, scale/axes normalized, and grouped by materials for the diorama. The site additionally adjusts named black trim materials.
+- Production build: the wheel derivative is packed with Meshopt without simplification or texture edits. The source GLB remains in the repository.
 - Note: the underlying 3D model depicts a 2020 RX; it is not an exact pre-facelift RX 200t.
 
 ## Mercedes-Benz GL 350 2012 — Obsidian Black

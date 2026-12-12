@@ -1,6 +1,7 @@
 import { prepareWheelBounds, installImportedWheels } from './wheelAnimation.js';
 import { Box3, Vector3, Group, Mesh, BoxGeometry, CylinderGeometry, MeshBasicMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const blackFinishes = {
   black_matt: { color: 0x151719, roughness: .9 },
@@ -11,7 +12,7 @@ const blackFinishes = {
 
 /** A single accent SUV, retaining the slot and correcting only black trim. */
 export async function replaceWithParkedLexus(car) {
-  const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/cars/lexus_rx_deep_blue_mica_wheels.glb`);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/cars/lexus_rx_deep_blue_mica_wheels.glb`);
   const model = gltf.scene;
   prepareWheelBounds(model);
   model.name = 'lexus-rx-deep-blue-mica-model';
@@ -36,7 +37,7 @@ export async function replaceWithParkedLexus(car) {
   const bounds = new Box3().setFromObject(orientation);
   const size = bounds.getSize(new Vector3()), centre = bounds.getCenter(new Vector3());
   orientation.position.set(-centre.x, -.12 - bounds.min.y, -centre.z);
-  // Avoid rendering 1.7M SUV triangles again into the directional shadow map.
+  // Avoid rendering the detailed SUV geometry again into the directional shadow map.
   const shadow = new Group();
   shadow.name = 'lexus-shadow-proxy';
   const shadowMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
@@ -64,8 +65,8 @@ export async function replaceWithParkedLexus(car) {
   }
   car.userData.footprint = { halfLength: size.x / 2, halfWidth: size.z / 2, height: size.y };
   car.userData.attribution = {
-    title: 'Lexus RX — Deep Blue Mica', author: null, license: null,
-    note: 'User-supplied prepared asset; author and license were not provided.',
+    title: 'Lexus RX — Deep Blue Mica', author: 'Nieve5677', license: 'CC BY 4.0',
+    source: 'https://sketchfab.com/3d-models/lexus-rx-2020-cf95f6cf76cf49d7bf660a4c96b05dbd',
   };
   return model;
 }
