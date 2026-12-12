@@ -128,8 +128,23 @@ try {
   // Actual shared ride, keeping B behind the real 200 ms forwarding proxy.
   const gla='parked-mercedes-gla-x156';
   await a.evaluate(id=>window.__approachSeat(id,'driver'),gla);await sync(a,b,300);
+  // The driver is directly connected. An uninstrumented server can already
+  // have replied by the next Playwright call, so hold just this real request.
+  await a.evaluate(()=>{
+    const socket=window.__testSockets.at(-1), send=socket.send.bind(socket);
+    socket.send=packet=>{
+      if(typeof packet==='string'&&JSON.parse(packet).type==='seat-enter'){
+        delete socket.send;
+        window.__releaseDriverRequest=()=>send(packet);
+        return;
+      }
+      send(packet);
+    };
+  });
   await a.keyboard.press('KeyE');await step(a,1);
-  check('E request does not grant driver before server confirmation',!(await read(a)).drive);
+  check('E request does not grant driver before server confirmation',
+    await a.evaluate(()=>typeof window.__releaseDriverRequest==='function')&&!(await read(a)).drive);
+  await a.evaluate(()=>{window.__releaseDriverRequest();delete window.__releaseDriverRequest;});
   await sync(a,b,700);
   check('A receives the server-owned driver seat',(await read(a)).drive&&(await scene(b)).seats[18].seats[0].occupiedBy===identity,JSON.stringify({a:await read(a),message:(await scene(a)).seatMessage}));
   await b.evaluate(id=>window.__approachSeat(id,'front-passenger'),gla);await sync(a,b,450);await b.keyboard.press('KeyE');await sync(a,b,1100);
