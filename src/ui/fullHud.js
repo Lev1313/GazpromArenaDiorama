@@ -19,7 +19,9 @@ export function installFullHud(root, controller, driveUi, drive) {
     <h1>Газпром Арена · миниатюра</h1>
     <p class="hud-description">Арена и ЗСД · модели по фотографиям
       <small>Парковка, набережная и автосходка.
-      Low-poly; расстояния между объектами сжаты.</small>
+      Low-poly; расстояния между объектами сжаты.
+      <a class="hud-credits" href="${import.meta.env.BASE_URL}models/cars/ATTRIBUTION.md"
+        target="_blank" rel="noopener">Авторы 3D-моделей</a></small>
     </p>
     <div class="hud-buttons">
       <button type="button" id="pause">⏸ Пауза</button>

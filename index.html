@@ -13,15 +13,38 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       overflow: hidden;
+      background: #101725;
     }
     #app {
       width: 100vw;
       height: 100vh;
     }
+    #startup-panel {
+      position: fixed;
+      z-index: 1000;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: #101725;
+      color: #f0f4ff;
+    }
+    #startup-panel[hidden], #startup-retry[hidden] { display: none; }
+    #startup-panel section { max-width: 32rem; line-height: 1.5; }
+    #startup-panel h1 { margin-bottom: .5rem; }
+    #startup-retry { margin-top: 1rem; color: #b6dcff; }
   </style>
 </head>
 <body>
   <div id="app"></div>
-  <script type="module" src="/src/main.js"></script>
+  <div id="startup-panel">
+    <section aria-labelledby="startup-heading">
+      <h1 id="startup-heading">Газпром Арена</h1>
+      <p id="startup-status" role="status">Загружаем 3D-сцену…</p>
+      <a id="startup-retry" href="" hidden>Попробовать снова</a>
+      <noscript>Для запуска игры включи JavaScript в браузере.</noscript>
+    </section>
+  </div>
+  <script type="module" src="/src/bootstrap.js"></script>
 </body>
 </html>

@@ -88,3 +88,5 @@
   #golf-ui .keyHelp { display: none; }
   .full-hint { display: none; }
 }
+
+.hud-credits { color: inherit; text-decoration: underline; }

@@ -7,7 +7,14 @@ import * as THREE from 'three';
  * @returns {THREE.WebGLRenderer}
  */
 export function createRenderer(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  } catch (cause) {
+    throw Object.assign(new Error('WebGL renderer could not start', { cause }), {
+      code: 'ARENA_WEBGL_STARTUP',
+    });
+  }
   renderer.localClippingEnabled = true; // Visitor cars enter through the scene edge.
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
