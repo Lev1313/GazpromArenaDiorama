@@ -29,7 +29,8 @@
     "check:network": "npm run test:multiplayer && npm run test:multiplayer:browser",
     "check:release": "npm run build && npm run test:unit && npm run test:browser",
     "test:picker": "node --test tests/vehicle-picker.test.mjs",
-    "test:picker:camera": "node tools/vehicle-picker-camera.mjs"
+    "test:picker:camera": "node tools/vehicle-picker-camera.mjs",
+    "test:arena-shell:browser": "node tools/arena-shell-smoke.mjs"
   },
   "devDependencies": {
     "pixelmatch": "^8.0.0",

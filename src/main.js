@@ -32,6 +32,7 @@ import { installVehicleInteractionUi } from './ui/vehicleInteractionUi.js';
 import { createMultiplayer } from './network/multiplayer.js';
 import { installMultiplayerUi } from './ui/multiplayerUi.js';
 import { installVehiclePicker } from './ui/vehiclePicker.js';
+import { installArenaShell } from './ui/arenaShell.js';
 
 // Stage 4.5: restore the original HUD on top of the complete modular scene.
 const canvas = document.createElement('canvas');
@@ -134,6 +135,7 @@ const seatingUi = installVehicleInteractionUi(root, seating, drive, hud);
 multiplayer = createMultiplayer({scene,pedestrian,modes,hud,registry:vehicleRegistry,drive,seating,drift});
 const multiplayerUi = installMultiplayerUi(root,multiplayer);
 const vehiclePicker = installVehiclePicker(root,{scene,camera,controls,registry:vehicleRegistry,pedestrian,seating,drive,multiplayer});
+installArenaShell(root,{ settings:fullHud, garage:vehiclePicker, friends:multiplayerUi });
 
 let last = performance.now();
 function frame(now) {

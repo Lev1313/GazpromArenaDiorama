@@ -52,7 +52,7 @@ export function installFullHud(root, controller, driveUi, drive) {
   driveButton.classList.add('primary');
   hud.querySelector('.hud-buttons').before(driveButton);
   hint.classList.add('full-hint');
-  root.appendChild(hint);
+  hud.appendChild(hint);
 
   const visibilityButton = document.createElement('button');
   visibilityButton.id = 'hudToggle';
@@ -60,17 +60,21 @@ export function installFullHud(root, controller, driveUi, drive) {
   visibilityButton.setAttribute('aria-controls', 'full-hud hint');
   visibilityButton.title = 'Показать или скрыть интерфейс · H';
   root.appendChild(visibilityButton);
-  let interfaceVisible = true;
+  let interfaceVisible = false;
   function renderVisibility() {
     hud.hidden = !interfaceVisible;
     hint.hidden = !interfaceVisible;
-    visibilityButton.textContent = interfaceVisible ? 'Скрыть интерфейс' : 'Показать интерфейс';
+    visibilityButton.textContent = interfaceVisible ? 'Закрыть настройки' : 'Настройки';
     visibilityButton.setAttribute('aria-expanded', String(interfaceVisible));
   }
-  function toggleVisibility() {
-    interfaceVisible = !interfaceVisible;
+  function setOpen(value, { restoreFocus = false } = {}) {
+    if (interfaceVisible === value) return;
+    interfaceVisible = value;
     renderVisibility();
+    hud.dispatchEvent(new CustomEvent('arena:panel', { bubbles: true }));
+    if (!value && restoreFocus) visibilityButton.focus();
   }
+  function toggleVisibility() { setOpen(!interfaceVisible); }
   function onVisibilityKey(e) {
     if (e.code !== 'KeyH' || e.repeat || e.ctrlKey || e.altKey || e.metaKey
       || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)
@@ -140,6 +144,7 @@ export function installFullHud(root, controller, driveUi, drive) {
   render();
   return {
     element: hud,
+    setOpen,
     render,
     dispose() {
       hud.removeEventListener('click', onClick);

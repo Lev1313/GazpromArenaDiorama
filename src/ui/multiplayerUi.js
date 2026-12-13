@@ -23,8 +23,8 @@ export function installMultiplayerUi(root,multiplayer) {
   const panel=document.createElement('section');panel.id='multiplayerPanel';panel.hidden=true;
   panel.setAttribute('aria-label','Сетевая комната');
   panel.innerHTML=`<button id="mpClose" type="button" aria-label="Закрыть сетевую панель">×</button>
-    <strong>Совместная поездка · 2 игрока</strong>
-    <p>Гуляйте и садитесь через E: один водитель, второй пассажир. Трафик и автоматический дрифт локальные.</p>
+    <h2>Друзья</h2>
+    <p>Создай комнату и отправь ссылку другу. В машине можно ехать вместе: за рулём и пассажиром.</p>
     <form id="mpForm">
       <label>WebSocket-сервер<input id="mpServer" type="url" placeholder="ws://127.0.0.1:8787/ws" maxlength="256" autocomplete="off" required></label>
       <label>Никнейм<input id="mpNickname" maxlength="48" autocomplete="off" required></label>
@@ -49,7 +49,13 @@ export function installMultiplayerUi(root,multiplayer) {
   $('mpNickname').value='Игрок-'+crypto.getRandomValues(new Uint16Array(1))[0]%1000;
   if(ROOM_RE.test(query.get('room')??''))$('mpCode').value=query.get('room');
   let localMessage='',last='';
-  function open(value){panel.hidden=!value;toggle.setAttribute('aria-expanded',String(value));}
+  function open(value,{restoreFocus=true}={}){
+    if(panel.hidden===!value)return;
+    panel.hidden=!value;toggle.setAttribute('aria-expanded',String(value));
+    panel.dispatchEvent(new CustomEvent('arena:panel',{bubbles:true}));
+    if(value)$('mpClose').focus({preventScroll:true});
+    else if(restoreFocus)toggle.focus();
+  }
   toggle.addEventListener('click',()=>open(panel.hidden));$('mpClose').addEventListener('click',()=>open(false));
   function connect(create) {
     localMessage='';
@@ -77,7 +83,7 @@ export function installMultiplayerUi(root,multiplayer) {
         button.disabled=true;button.title='Сначала выйдите из комнаты';}
       else if(previousButtons.has(button)){Object.assign(button,previousButtons.get(button));previousButtons.delete(button);}}
     const signature=JSON.stringify([s,localMessage]);if(!force&&signature===last)return;last=signature;
-    toggle.textContent=s.phase==='connected'?`В комнате: ${s.peers+1}/2`:active?'Сеть: '+(s.phase==='error'?'ошибка':'подключение'):'Два игрока';
+    toggle.textContent=s.phase==='connected'?`В комнате: ${s.peers+1}/2`:active?'Сеть: '+(s.phase==='error'?'ошибка':'подключение'):'Друзья';
     const phase={offline:'Одиночный режим',connecting:'Подключение…',connected:`Подключено · ${s.peers+1}/2`,
       reconnecting:`Переподключение · попытка ${s.attempt}/5`,error:'Ошибка подключения'}[s.phase];
     $('mpStatus').textContent=localMessage||[phase,reasons[s.reason]??(s.reason?'Ошибка сети.':'')].filter(Boolean).join(' · ');
@@ -90,5 +96,5 @@ export function installMultiplayerUi(root,multiplayer) {
     if(share){$('mpCode').value=s.roomId;$('mpLink').value=roomLink(location.href,s.roomId,$('mpServer').value.trim());}
   }
   const pagehide=()=>multiplayer.dispose();window.addEventListener('pagehide',pagehide);
-  render();return {render,dispose(){window.removeEventListener('pagehide',pagehide);multiplayer.dispose();toggle.remove();panel.remove();}};
+  render();return {element:panel,setOpen:open,render,dispose(){window.removeEventListener('pagehide',pagehide);multiplayer.dispose();toggle.remove();panel.remove();}};
 }

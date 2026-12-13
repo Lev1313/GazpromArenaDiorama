@@ -65,8 +65,16 @@ async function load(context,url) {
     &&document.querySelector('#view').dataset.lexusModel==='loaded'&&document.querySelector('#view').dataset.mercedesModel==='loaded',null,{polling:100,timeout:120000});
   await step(page,2,true);return page;
 }
-async function click(page,id){await page.locator('#'+id).click();await step(page,1,false);}
-async function photo(page,name){await page.evaluate(()=>window.__networkView());await page.screenshot({path:out+'/'+name+'.png',timeout:120000});report.screenshots.push(name+'.png');}
+async function click(page,id){
+  const button=page.locator('#'+id);
+  const settings=page.locator('#full-hud');
+  const openForAction=await button.evaluate(el=>Boolean(el.closest('#full-hud')))&&await settings.isHidden();
+  if(openForAction)await page.locator('#hudToggle').click();
+  await button.click();await step(page,1,false);
+  if(openForAction)await page.locator('#hudToggle').click();
+}
+async function photo(page,name,clean=false){await page.evaluate(()=>window.__networkView());await page.screenshot({path:out+'/'+name+'.png',timeout:120000,
+  style:clean?'#arenaShell,#multiplayerPanel,#pedestrianPanel{visibility:hidden!important}':undefined});report.screenshots.push(name+'.png');}
 async function sync(a,b,ms=500){const end=Date.now()+ms;while(Date.now()<end){await step(a,2);await step(b,2);await wait(30);}await step(a,1,true);await step(b,1,true);}
 try {
   await build({root,logLevel:'error',build:{outDir:out+'/dist',emptyOutDir:false},plugins:[{name:'private-network-observation',transform(code,id){
@@ -103,7 +111,7 @@ try {
   check('B sees A position and direction through WebSocket',distance(sb.remotes[0].position,sa.local.position)<.05
     &&Math.abs(Math.atan2(Math.sin(sb.remotes[0].yaw-sa.local.yaw),Math.cos(sb.remotes[0].yaw-sa.local.yaw)))<.05);
   check('Remote walking animation advances only while peer moves',Math.max(...walkSamples)>.01&&sb.remotes[0].stride<.1);report.walkSamples=walkSamples;
-  await click(a,'hudToggle');await click(b,'hudToggle');await photo(a,'two-players-client-a');await photo(b,'two-players-client-b');
+  await photo(a,'two-players-client-a',true);await photo(b,'two-players-client-b',true);
   await b.keyboard.down('KeyD');for(let i=0;i<5;i++){await step(b,6);await step(a,3);await wait(60);}await b.keyboard.up('KeyD');await step(b,1);await sync(a,b,700);
   const movedB=await read(b),seenB=await read(a);
   check('B independently moves; A sees B without receiving B controls',distance(movedB.local.position,localB)>.7

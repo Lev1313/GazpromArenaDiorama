@@ -122,7 +122,14 @@ function clock() {
 const snapshot = page => page.evaluate(() => window.__readDiorama());
 const step = (page, frames = 1, renderLast = true) => page.evaluate(
   ([n, draw]) => window.__step(n, draw), [frames, renderLast]);
-async function click(page, selector) { await page.click(selector); await step(page); }
+async function click(page, selector) {
+  const button=page.locator(selector), settings=page.locator('#full-hud');
+  const inSettings=await button.evaluate(el=>Boolean(el.closest('#full-hud')));
+  const openForAction=inSettings&&await settings.isHidden();
+  if(openForAction)await page.click('#hudToggle');
+  await button.click(); await step(page);
+  if(openForAction)await page.click('#hudToggle');
+}
 async function key(page, code) { await page.keyboard.press(code); await step(page); }
 const near = (a, b, tolerance = 1e-7) => Math.abs(a - b) <= tolerance;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -192,6 +199,7 @@ async function sceneTests(page) {
   check('Resume advances simulation while disabled smoke stays hidden', b.hud.running && b.drift.smokeVisible===0);
   await click(page,'#smoke'); await step(page,30); b=await snapshot(page);
   check('Smoke emission resumes', b.drift.smokeEnabled && b.drift.smokeVisible>0);
+  await click(page,'#hudToggle'); // The tempo control lives in settings.
   for (const speed of [.3,1,2]) {
     await page.locator('#speed').fill(String(speed)); a=await snapshot(page);
     await step(page,60); b=await snapshot(page);
@@ -203,7 +211,8 @@ async function sceneTests(page) {
   check('Photo sources removed; main interface hides and restores', await page.locator('#photoSources').count()===0
     && !await page.locator('#full-hud').isVisible() && await page.locator('#hudToggle').isVisible());
   await key(page,'KeyH');
-  assert(await page.locator('#full-hud').isVisible(), 'H did not restore the interface');
+  assert(await page.locator('#full-hud').isVisible(), 'H did not open settings');
+  await click(page,'#hudToggle');
   await resize(page,1000,650); b=await snapshot(page);
   check('Desktop resize updates canvas and camera projection', b.canvas.width===1000 && b.canvas.height===650 && near(b.camera.aspect,1000/650));
   await shot(page,'desktop-controls');
@@ -418,7 +427,7 @@ async function pedestrianTests(page) {
   await page.keyboard.down('w');await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await step(page);await page.keyboard.up('w');
   check('Walk blur clears held input',(await read()).keys.length===0);
   await click(page,'#walkReset');check('Walk recovery returns to a clear point',!(await read()).blocked);
-  await click(page,'#walkExit');
+  await click(page,'#walk');
 }
 
 async function seatingTests(page) {
@@ -523,7 +532,7 @@ async function seatingTests(page) {
 
 async function wheelTests(page) {
   await click(page,'#day');await click(page,'#walk');
-  await page.addStyleTag({content:'#golf-ui,#seating-ui,#full-hud,#hint,#hudToggle,#pedestrian-ui{visibility:hidden!important}'});
+  await page.addStyleTag({content:'#golf-ui,#seating-ui,#full-hud,#hint,#arenaShell,#pedestrian-ui{visibility:hidden!important}'});
   report.wheelSequences=[];
   const capture=async(name)=>{await shot(page,name);return snapshot(page);};
   const press=async code=>{await page.keyboard.press(code);await step(page,1,false);};
