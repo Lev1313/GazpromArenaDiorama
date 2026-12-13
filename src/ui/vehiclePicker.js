@@ -10,17 +10,17 @@ function paint(index){return specialPaint[index]??palette[index<7?index:index<14
 /** A lightweight vehicle locator: no duplicate renderer, GLB or driving controller. */
 export function installVehiclePicker(root,{scene,camera,controls,registry,pedestrian,seating,drive,multiplayer}){
   const toggle=document.createElement('button');
-  toggle.id='vehiclePickerToggle';toggle.type='button';toggle.textContent='Автомобили · 19';
+  toggle.id='vehiclePickerToggle';toggle.type='button';toggle.textContent='Машины · '+pickerEntries(registry,{}).length;
   toggle.setAttribute('aria-controls','vehiclePickerPanel');
   toggle.setAttribute('aria-expanded','false');
   root.querySelector('#full-hud .hud-buttons').appendChild(toggle);
   const panel=document.createElement('section');
   panel.id='vehiclePickerPanel';panel.hidden=true;panel.setAttribute('aria-label','Выбор автомобиля');
   panel.innerHTML=`<header class="vehicle-picker-head">
-    <strong>Выбор автомобиля</strong>
+    <h2>Гараж</h2>
     <button type="button" id="vehiclePickerClose" aria-label="Закрыть каталог">×</button>
   </header>
-  <p>Выбери машину, найди её на парковке и подойди к двери. Посадка по E остаётся обычной.</p>
+  <p>Выбери машину, затем подойди к двери и нажми E.</p>
   <label class="vehicle-picker-search">Поиск
     <input id="vehiclePickerSearch" type="search" placeholder="Golf, Lexus, Mercedes…" autocomplete="off">
   </label>
@@ -73,10 +73,16 @@ export function installVehiclePicker(root,{scene,camera,controls,registry,pedest
     stopPeek();selected=id;signature='';render(true);
   }
   function clear(){stopPeek();selected=null;marker.visible=false;worldmark.hidden=true;signature='';render(true);}
-  function open(value){
+  function open(value,{restoreFocus=true}={}){
+    if(panel.hidden===!value)return;
     panel.hidden=!value;toggle.setAttribute('aria-expanded',String(value));
-    if(value){render(true);$('vehiclePickerSearch').focus();}
-    else {stopPeek();toggle.focus();}
+    if(!value)stopPeek();
+    panel.dispatchEvent(new CustomEvent('arena:panel',{bubbles:true}));
+    if(value){
+      render(true);
+      const entry=matchMedia('(pointer: coarse)').matches?'vehiclePickerClose':'vehiclePickerSearch';
+      $(entry).focus({preventScroll:true});
+    }else if(restoreFocus)toggle.focus();
   }
   function listEntries(){
     const data=pickerEntries(registry,{connected:active(),ready:ready()});
@@ -170,7 +176,7 @@ export function installVehiclePicker(root,{scene,camera,controls,registry,pedest
     }
     if(!panel.hidden&&performance.now()-lastListAt>500){lastListAt=performance.now();render();}
   }
-  return {update,select:choose,clear,render,get renderCamera(){return savedView?peekCamera:camera;},dispose(){
+  return {element:panel,setOpen:open,update,select:choose,clear,render,get renderCamera(){return savedView?peekCamera:camera;},dispose(){
     stopPeek();
     scene.remove(marker);geometry.dispose();material.dispose();
     window.removeEventListener('keydown',onKey,true);

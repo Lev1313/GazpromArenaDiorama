@@ -5,6 +5,7 @@ import {chromium} from 'playwright-core';
 import {mkdir} from 'node:fs/promises';
 
 const observation=`
+window.__pickerWalk=()=>modes.walk(true);
 window.__pickerCamera=()=>{
   const pose=c=>({position:c.position.toArray(),quaternion:c.quaternion.toArray()});
   return {camera:pose(camera),target:controls.target.toArray(),enabled:controls.enabled,
@@ -52,12 +53,12 @@ try{
   };
   const select=()=>click('[data-vehicle-id="parked-mercedes-gla-x156"]');
   await mkdir('browser-tests/_current/picker-camera',{recursive:true});
-  await step();await click('#pause');
+  await step();await click('#hudToggle');await click('#pause');await click('#hudToggle');
   // Start from a user-rotated view with residual OrbitControls damping.
   await page.mouse.move(1000,650);await page.mouse.down();
   await page.mouse.move(1060,620,{steps:3});await page.mouse.up();await step();
   for(const mode of ['overview','walking']){
-    if(mode==='walking')await click('#walk');
+    if(mode==='walking'){await click('#vehiclePickerClose');await click('#walk');}
     await step(250);
     for(const end of ['timer','return','close','escape','change','clear']){
       if(await page.locator('#vehiclePickerPanel').isHidden())await click('#vehiclePickerToggle');
@@ -84,13 +85,15 @@ try{
     console.log('PASS camera returns: '+mode+' (timer, return, close, Escape, change, clear)');
   }
   // Switching modes while peeking must not save a catalog camera as overview.
-  await click('#walkExit');await step();const overview=await read();
+  await click('#vehiclePickerClose');await click('#walk');await step();const overview=await read();
   if(await page.locator('#vehiclePickerPanel').isHidden())await click('#vehiclePickerToggle');
   await select();await click('#vehiclePickerLook');await step();
-  await click('#walk');await step();assert.equal((await read()).peeking,false);
-  await click('#walkExit');await step();same(await read(),overview,'walk round trip');
+  await page.evaluate(()=>window.__pickerWalk());await step();assert.equal((await read()).peeking,false);
+  await click('#vehiclePickerClose');
+  await click('#walk');await step();same(await read(),overview,'walk round trip');
   await click('#walk');await step();
-  await click('#pause'); // Physical seating deliberately refuses while the scene is paused.
+  await click('#hudToggle');await click('#pause');await click('#hudToggle'); // Seating refuses while paused.
+  await click('#vehiclePickerToggle');
   for(const seat of ['front-passenger','driver']){
     await page.evaluate(seat=>window.__pickerDoor(seat),seat);await step(250);
     await select();await click('#vehiclePickerLook');await step();
